@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+
+  college   College? @relation("CollegeUsers", fields: [collegeId], references: [id])
+  collegeId Int?
+
+  registrations Registration[]
+  follows       Follow[]
+  organizedEvents Event[] @relation("EventOrganizer")
+
+  createdAt DateTime @default(now())
+}
+
+model College {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String
+  location    String
+  logoUrl     String?
+
+  users      User[]  @relation("CollegeUsers")
+  events     Event[]
+  followers  Follow[]
+
+  createdAt DateTime @default(now())
+}
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  date        DateTime
+  location    String
+  imageUrl    String?
+
+  maxSeats    Int?
+  registrationDeadline DateTime?
+  isDeleted   Boolean  @default(false)
+
+  college     College @relation(fields: [collegeId], references: [id])
+  collegeId   Int
+
+  organizer   User @relation("EventOrganizer", fields: [organizerId], references: [id])
+  organizerId Int
+
+  registrations Registration[]
+
+  createdAt DateTime @default(now())
+}
+
+
+model Registration {
+  id        Int      @id @default(autoincrement())
+
+  user      User     @relation(fields: [userId], references: [id])
+  userId    Int
+
+  event     Event    @relation(fields: [eventId], references: [id])
+  eventId   Int
+
+  status    RegistrationStatus @default(PENDING)
+  attended  Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventId])
+}
+
+
+model Follow {
+  id        Int @id @default(autoincrement())
+
+  user      User    @relation(fields: [userId], references: [id])
+  userId    Int
+
+  college   College @relation(fields: [collegeId], references: [id])
+  collegeId Int
+
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  STUDENT
+  ORGANIZER
+  ADMIN
+}
+
+enum RegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
